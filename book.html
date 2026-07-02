@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book your stay</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--accent:#3f5cff;--accent2:#5b73ff;--ink:#141826;--mut:#5b6478;--dim:#9aa2b4;--line:#e6e8f0;--line2:#d7dbe8;--bg:#f4f6fb;--card:#ffffff;--good:#0ea36b;--bad:#e5484d;--blocked:#f0f2f7;--sel:#eaeeff;--r:16px}
+  html,body{height:100%;overflow-x:hidden}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:24px 14px}
+  body.embed{background:transparent;padding:0}
+  .wrap{width:100%;max-width:480px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 1px 2px rgba(20,24,38,.04),0 12px 40px rgba(20,24,38,.06);overflow:hidden}
+  .hd{padding:22px 22px 18px;border-bottom:1px solid var(--line)}
+  .hd .nm{font-size:21px;font-weight:800;letter-spacing:-.02em}
+  .hd .ad{color:var(--mut);font-size:13.5px;margin-top:2px}
+  .hd .pr{margin-top:12px;font-size:14px;color:var(--mut)} .hd .pr b{color:var(--ink);font-size:20px;font-weight:800}
+  .badge{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;font-weight:700;padding:5px 11px;border-radius:20px;background:var(--sel);color:var(--accent)}
+  .badge.instant{background:rgba(14,163,107,.1);color:var(--good)}
+  .ferr{margin-top:12px;font-size:13px;color:var(--bad);background:rgba(229,72,77,.08);border:1px solid rgba(229,72,77,.25);border-radius:10px;padding:10px 13px;display:none} .ferr.show{display:block}
+  .bd{padding:20px 22px}
+  .sec{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+  /* calendar */
+  .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .calhead .mo{font-weight:750;font-size:15.5px}
+  .calnav{display:flex;gap:6px}
+  .calnav button{width:34px;height:34px;border-radius:9px;background:#fff;border:1px solid var(--line2);color:var(--ink);font-size:17px;cursor:pointer;display:grid;place-items:center}
+  .calnav button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)} .calnav button:disabled{opacity:.35;cursor:default}
+  .dow{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px} .dow span{text-align:center;font:700 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:var(--dim);padding:6px 0}
+  .days{display:grid;grid-template-columns:repeat(7,1fr)}
+  .cell{padding:2px} .cell.pad{visibility:hidden}
+  .d{width:100%;aspect-ratio:1/1;border:0;background:transparent;border-radius:10px;font:600 14px/1 inherit;color:var(--ink);cursor:pointer;display:grid;place-items:center;position:relative;transition:.1s}
+  .d:hover:not(:disabled){background:var(--sel)}
+  .d:disabled{color:var(--dim);cursor:not-allowed}
+  .d.blocked{color:#c2c7d4;text-decoration:line-through;cursor:not-allowed} .d.blocked:hover{background:transparent}
+  .d.in-range{background:var(--sel);border-radius:0}
+  .d.end,.d.start{background:var(--accent);color:#fff;border-radius:10px}
+  .d.start.hasrange{border-radius:10px 0 0 10px} .d.end{border-radius:0 10px 10px 0}
+  .d.today::after{content:'';position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+  .d.start.today::after,.d.end.today::after{background:#fff}
+  .hint{font-size:12.5px;color:var(--mut);margin-top:10px;text-align:center;min-height:18px}
+  .hint.err{color:var(--bad)}
+  /* summary */
+  .summary{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfcff}
+  .srow{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:4px 0}
+  .srow .k{color:var(--mut)} .srow.tot{border-top:1px solid var(--line);margin-top:8px;padding-top:10px;font-weight:800;font-size:16px}
+  .dates{display:flex;gap:10px;margin-bottom:6px}
+  .dbox{flex:1;border:1px solid var(--line2);border-radius:10px;padding:9px 12px;background:#fff}
+  .dbox .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700} .dbox .v{font-weight:700;font-size:14px;margin-top:2px} .dbox .v.empty{color:var(--dim);font-weight:500}
+  /* form */
+  label.f{display:block;margin-bottom:12px} label.f>.t{font-size:12.5px;color:var(--mut);margin-bottom:6px;display:block;font-weight:600}
+  input,textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:12px 14px}
+  input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(63,92,255,.12)} textarea{resize:vertical;min-height:64px}
+  input::placeholder{color:var(--dim)}
+  .grow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line2);border-radius:10px;overflow:hidden;width:fit-content}
+  .stepper button{width:42px;height:44px;border:0;background:#fff;font-size:19px;cursor:pointer;color:var(--ink)} .stepper button:hover{background:var(--sel)} .stepper button:disabled{opacity:.3;cursor:default}
+  .stepper .n{width:52px;text-align:center;font-weight:700;border-left:1px solid var(--line);border-right:1px solid var(--line);height:44px;display:grid;place-items:center}
+  .btn{width:100%;font:inherit;font-weight:750;font-size:15.5px;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:15px;cursor:pointer;transition:.12s;margin-top:6px}
+  .btn:hover:not(:disabled){background:var(--accent2)} .btn:disabled{opacity:.5;cursor:not-allowed}
+  .policy{font-size:12px;color:var(--mut);margin-top:14px;line-height:1.5;border-top:1px solid var(--line);padding-top:12px}
+  .foot{text-align:center;font-size:11.5px;color:var(--dim);margin-top:16px}
+  .legend{display:flex;gap:16px;justify-content:center;margin-top:10px;font-size:11.5px;color:var(--mut)} .legend span{display:inline-flex;align-items:center;gap:6px} .legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+  /* success */
+  .success{text-align:center;padding:14px 6px}
+  .success .ic{width:60px;height:60px;border-radius:50%;background:rgba(14,163,107,.12);display:grid;place-items:center;margin:0 auto 16px}
+  .success .ic svg{width:30px;height:30px;stroke:var(--good);fill:none;stroke-width:2.4}
+  .success h2{font-size:22px;font-weight:800;margin-bottom:6px}
+  .recap{text-align:left;margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-weight:650;font-size:13.5px;padding:12px 20px;border-radius:11px;opacity:0;transition:.2s;pointer-events:none;z-index:90;max-width:90vw;text-align:center} .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .center{text-align:center;padding:50px 20px;color:var(--mut)}
+  @media(max-width:460px){
+    body{padding:0}
+    .card{border-radius:0;border-left:0;border-right:0;box-shadow:none}
+    .hd{padding:20px 16px 16px} .bd{padding:18px 16px}
+    .hd .nm{font-size:20px} .grow{grid-template-columns:1fr}
+    .dates{gap:8px} .dbox{padding:8px 10px}
+  }
+</style></head>
+<body>
+<div class="wrap"><div class="card" id="root"><div class="center">Loading…</div></div>
+  <div class="foot" id="foot"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2400);}
+const money=(n,c)=>(c||'EUR')+' '+(Number(n)||0).toFixed(2);
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function addDays(s,n){const [y,m,d]=s.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d,12));t.setUTCDate(t.getUTCDate()+n);return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(t.getUTCDate()).padStart(2,'0');}
+function nights(a,b){return Math.round((new Date(b+'T12:00Z')-new Date(a+'T12:00Z'))/864e5);}
+function niceDate(s){if(!s)return'—';try{return new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});}catch(e){return s;}}
+
+const isEmbed=new URLSearchParams(location.search).get('embed')==='1';
+if(isEmbed)document.body.classList.add('embed');
+const SLUG=decodeURIComponent(location.pathname.replace(/^\/book\//,'').replace(/\/$/,''))||new URLSearchParams(location.search).get('slug')||'';
+
+let A=null;                 // public apartment
+let blocked={};             // date -> true (a night that is taken)
+let ci=null, co=null;       // selected check-in / check-out
+let month=null;             // {y,m}
+let done=null;              // booking result for success screen
+
+async function boot(){
+  if(!SLUG){$('#root').innerHTML='<div class="center">No apartment specified.</div>';return;}
+  let r;try{r=await(await fetch('/api/public/'+encodeURIComponent(SLUG))).json();}catch(e){r={ok:false};}
+  if(!r.ok||!r.apt){$('#root').innerHTML='<div class="center">Sorry, this apartment could not be found.</div>';return;}
+  A=r.apt;
+  document.title='Book '+(A.name||'your stay');
+  // expand blocked ranges into a set of taken nights
+  blocked={};(A.blocked||[]).forEach(b=>{for(let d=b.start;d<b.end;d=addDays(d,1))blocked[d]=true;});
+  const t=new Date();month={y:t.getFullYear(),m:t.getMonth()};
+  $('#foot').textContent='Secure direct booking';
+  render();
+}
+
+/* is night d (its stay-night) available? */
+function isBlocked(d){return !!blocked[d];}
+/* every night in [a,b) free? */
+function rangeFree(a,b){for(let d=a;d<b;d=addDays(d,1))if(isBlocked(d))return false;return true;}
+
+function priceRows(){
+  const n=nights(ci,co);
+  const base=(A.basePrice||0)*n, clean=Number(A.cleaningFee)||0;
+  return {n,base,clean,total:base+clean};
+}
+
+function render(){
+  if(done)return renderSuccess();
+  const from=money(A.basePrice,A.currency);
+  $('#root').innerHTML=`
+  <div class="hd">
+    <div class="nm">${esc(A.name||'Apartment')}</div>
+    ${A.address?`<div class="ad">${esc(A.address)}</div>`:''}
+    <div class="pr"><b>${from}</b> / night${Number(A.cleaningFee)>0?` · +${money(A.cleaningFee,A.currency)} cleaning`:''}${A.minStay>1?` · min ${A.minStay} nights`:''}</div>
+    <div>${A.bookingMode==='request'?`<span class="badge">Request to book · the host confirms</span>`:`<span class="badge instant">Instant confirmation</span>`}</div>
+  </div>
+  <div class="bd">
+    <div class="sec">Choose your dates</div>
+    ${calHTML()}
+    <div class="hint" id="hint"></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i> Selected</span><span><i style="background:var(--blocked);border:1px solid var(--line2)"></i> Unavailable</span></div>
+    <div id="panel">${panelHTML()}</div>
+    <div class="foot" style="margin-top:14px">Powered by Apartments · no booking fees</div>
+  </div>`;
+  updateHint();
+}
+
+function calHTML(){
+  const first=new Date(Date.UTC(month.y,month.m,1));
+  const monthName=first.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+  const startDow=(first.getUTCDay()+6)%7;
+  const dim=new Date(Date.UTC(month.y,month.m+1,0)).getUTCDate();
+  const today=ymd(new Date());
+  const thisMonth=(new Date()).getFullYear()===month.y&&(new Date()).getMonth()===month.m;
+  let cells='';
+  for(let i=0;i<startDow;i++)cells+='<div class="cell pad"></div>';
+  for(let d=1;d<=dim;d++){
+    const ds=month.y+'-'+String(month.m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const past=ds<today;const bl=isBlocked(ds);
+    const cls=['d'];
+    if(ds===today)cls.push('today');
+    // when picking a checkout, the checkout day itself can be a "blocked" start (back-to-back) — allow selecting it as checkout if all nights between are free
+    const disabled=past||(bl&&!(ci&&!co&&ds>ci&&rangeFree(ci,ds)));
+    if(bl)cls.push('blocked');
+    if(ci&&ds===ci)cls.push('start');
+    if(co&&ds===co)cls.push('end');
+    if(ci&&co&&ds>ci&&ds<co)cls.push('in-range');
+    if(ci&&co&&ci!==co)cls.push('hasrange');
+    cells+=`<div class="cell"><button class="${cls.join(' ')}" ${disabled?'disabled':''} onclick="pick('${ds}')">${d}</button></div>`;
+  }
+  return `<div class="calhead"><div class="mo">${monthName}</div><div class="calnav"><button onclick="mv(-1)" ${thisMonth?'disabled':''}>‹</button><button onclick="mv(1)">›</button></div></div>
+    <div class="dow"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+    <div class="days">${cells}</div>`;
+}
+function mv(n){month.m+=n;if(month.m<0){month.m=11;month.y--;}if(month.m>11){month.m=0;month.y++;}render();}
+
+function pick(ds){
+  if(!ci||(ci&&co)){ci=ds;co=null;render();return;}       // start fresh
+  if(ds<=ci){ci=ds;co=null;render();return;}               // earlier click resets start
+  // choosing a checkout
+  if(!rangeFree(ci,ds)){toast('Those dates include an unavailable night.');ci=ds;co=null;render();return;}
+  const n=nights(ci,ds);
+  if(n<(A.minStay||1)){toast('Minimum stay is '+(A.minStay||1)+' nights.');updateHint('Minimum stay is '+(A.minStay||1)+' nights — pick a later checkout.');return;}
+  co=ds;render();
+}
+function updateHint(msg,isErr){const h=$('#hint');if(!h)return;if(msg){h.textContent=msg;h.classList.toggle('err',!!isErr);return;}
+  h.classList.remove('err');
+  if(!ci)h.textContent='Tap your check-in date.';
+  else if(!co)h.textContent='Now tap your check-out date.';
+  else h.textContent='';}
+
+function panelHTML(){
+  const ready=ci&&co;
+  const p=ready?priceRows():null;
+  return `
+  <div class="dates">
+    <div class="dbox"><div class="l">Check-in</div><div class="v ${ci?'':'empty'}">${ci?niceDate(ci):'Select'}</div>${ci?`<div class="l" style="text-transform:none;letter-spacing:0;margin-top:2px;font-weight:500">from ${esc(A.checkIn||'15:00')}</div>`:''}</div>
+    <div class="dbox"><div class="l">Check-out</div><div class="v ${co?'':'empty'}">${co?niceDate(co):'Select'}</div>${co?`<div class="l" style="text-transform:none;letter-spacing:0;margin-top:2px;font-weight:500">by ${esc(A.checkOut||'10:00')}</div>`:''}</div>
+  </div>
+  ${ready?`<div class="summary">
+    <div class="srow"><span class="k">${money(A.basePrice,A.currency)} × ${p.n} night${p.n===1?'':'s'}</span><span>${money(p.base,A.currency)}</span></div>
+    ${p.clean>0?`<div class="srow"><span class="k">Cleaning fee</span><span>${money(p.clean,A.currency)}</span></div>`:''}
+    <div class="srow tot"><span>Total</span><span>${money(p.total,A.currency)}</span></div>
+  </div>`:''}
+  ${ready?guestForm():''}
+  ${A.policy?`<div class="policy">${esc(A.policy)}</div>`:''}`;
+}
+
+function guestForm(){
+  return `<form onsubmit="return submitBooking(event)" style="margin-top:18px">
+    <div class="sec">Your details</div>
+    <label class="f"><span class="t">Full name</span><input name="guestName" required placeholder="Jane Doe"></label>
+    <div class="grow">
+      <label class="f"><span class="t">Email</span><input name="guestEmail" type="email" required placeholder="jane@email.com"></label>
+      <label class="f"><span class="t">Phone</span><input name="guestPhone" placeholder="+385…"></label>
+    </div>
+    <label class="f"><span class="t">Guests</span>
+      <div class="stepper"><button type="button" onclick="stepGuests(-1)">−</button><div class="n" id="gN">${Math.min(2,A.maxGuests||4)}</div><button type="button" onclick="stepGuests(1)">+</button></div>
+      <input type="hidden" name="guests" id="guests" value="${Math.min(2,A.maxGuests||4)}">
+      <div style="font-size:11.5px;color:var(--dim);margin-top:5px">Up to ${A.maxGuests||4} guests</div>
+    </label>
+    <label class="f"><span class="t">Message to host (optional)</span><textarea name="message" placeholder="Arrival time, questions…"></textarea></label>
+    <div class="ferr" id="ferr"></div>
+    <button class="btn" type="submit">${A.bookingMode==='request'?'Request to book':'Confirm booking'} · ${money(priceRows().total,A.currency)}</button>
+    <div style="font-size:11.5px;color:var(--mut);text-align:center;margin-top:8px">${A.bookingMode==='request'?'The host reviews and confirms your request. No charge now.':'You\'ll get an instant confirmation email.'}</div>
+  </form>`;
+}
+function stepGuests(n){const el=$('#gN'),h=$('#guests');let v=Number(h.value)+n;v=Math.max(1,Math.min(A.maxGuests||4,v));el.textContent=v;h.value=v;}
+
+async function submitBooking(e){
+  e.preventDefault();
+  const f=e.target;
+  const d={guestName:f.guestName.value,guestEmail:f.guestEmail.value,guestPhone:f.guestPhone.value,guests:Number(f.guests.value)||1,message:f.message.value,checkIn:ci,checkOut:co};
+  const btn=f.querySelector('.btn');const o=btn.textContent;btn.disabled=true;btn.textContent='Booking…';
+  let r;try{r=await(await fetch('/api/public/'+encodeURIComponent(SLUG)+'/book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})).json();}catch(e){r={ok:false,error:'Network error — please try again.'};}
+  if(r.ok){done={booking:r.booking,email:r.email,emailConfigured:r.emailConfigured};render();window.scrollTo(0,0);}
+  else{btn.disabled=false;btn.textContent=o;
+    const fe=document.getElementById('ferr');if(fe){fe.textContent=r.error||'Could not complete booking.';fe.classList.add('show');}
+    toast(r.error||'Could not complete booking');
+    // if the dates were taken meanwhile, reload availability so the calendar updates
+    if(/available|overlap/i.test(r.error||'')){setTimeout(()=>boot(),1400);}}
+  return false;
+}
+
+function renderSuccess(){
+  const b=done.booking;const p={n:b.nights};
+  const sent=done.email&&done.email.guest&&done.email.guest.ok; // only claim an email when it actually sent
+  const emailNote=sent?`A confirmation email is on its way to <b>${esc(b.guestEmail)}</b>.`:`Your booking is saved. The host will be in touch at <b>${esc(b.guestEmail)}</b>.`;
+  $('#root').innerHTML=`<div class="hd"><div class="nm">${esc(A.name||'Apartment')}</div></div>
+  <div class="bd"><div class="success">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div>
+    <h2>${b.status==='pending'?'Request sent':'Booking confirmed'}</h2>
+    <p style="color:var(--mut)">${b.status==='pending'?'The host will review and confirm shortly.':'You\'re all set. '}${emailNote}</p>
+    <div class="recap">
+      <div class="srow"><span class="k">Check-in</span><span><b>${niceDate(b.checkIn)}</b> · ${esc(A.checkIn||'15:00')}</span></div>
+      <div class="srow"><span class="k">Check-out</span><span><b>${niceDate(b.checkOut)}</b> · ${esc(A.checkOut||'10:00')}</span></div>
+      <div class="srow"><span class="k">Guests</span><span>${b.guests}</span></div>
+      <div class="srow"><span class="k">Nights</span><span>${b.nights}</span></div>
+      <div class="srow tot"><span>Total</span><span>${money(b.total,A.currency)}</span></div>
+    </div>
+    <button class="btn" style="max-width:220px;margin:20px auto 0" onclick="done=null;ci=null;co=null;boot()">Make another booking</button>
+  </div></div>`;
+}
+
+boot();
+</script>
+</body></html>

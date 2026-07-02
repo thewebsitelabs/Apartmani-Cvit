@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apartments — Host</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0c12;--bg2:#0e1119;--panel:#12151d;--panel2:#171b25;--line:#20242f;--line2:#2b3040;
+    --ink:#eef1f8;--mut:#98a1b3;--dim:#5f6879;--accent:#6d8bff;--accent2:#8aa0ff;
+    --ok:#5fc79a;--wn:#e0b062;--bd:#eb7488;   /* muted status text — used sparingly */
+    --mono:ui-monospace,'SF Mono',Menlo,monospace;--r:14px}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none} a:hover{color:var(--accent2)}
+  .mut{color:var(--mut)} .dim{color:var(--dim)} .ok{color:var(--ok)} .wn{color:var(--wn)} .bd{color:var(--bd)}
+  #top{position:sticky;top:0;z-index:30;height:58px;display:flex;align-items:center;gap:14px;padding:0 22px;background:rgba(10,12,18,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:750;font-size:15.5px;letter-spacing:-.01em;cursor:pointer}
+  .brand .mk{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#0a0c12;font-weight:900;font-size:15px}
+  #picker{margin-left:auto;display:flex;align-items:center;gap:9px}
+  #picker select{background:var(--bg2);border:1px solid var(--line2);border-radius:9px;color:var(--ink);font:inherit;font-size:13.5px;padding:7px 11px;max-width:200px}
+  #app{display:flex;min-height:calc(100vh - 58px)}
+  #side{width:206px;flex:none;border-right:1px solid var(--line);background:var(--bg);padding:14px 11px;position:sticky;top:58px;height:calc(100vh - 58px);overflow:auto}
+  .nav{display:flex;align-items:center;gap:12px;padding:10px 13px;border-radius:9px;color:var(--mut);cursor:pointer;font-weight:550;font-size:14.5px;margin-bottom:2px;transition:.12s}
+  .nav:hover{background:var(--panel);color:var(--ink)} .nav.on{background:var(--panel2);color:var(--ink)}
+  .nav svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+  .navsep{height:1px;background:var(--line);margin:9px 8px}
+  main{flex:1;min-width:0;padding:28px 34px 110px}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:24px;font-weight:750;letter-spacing:-.02em;margin-bottom:3px}
+  h2{font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+  .sub{color:var(--mut);margin-bottom:22px;font-size:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px} .card+.card{margin-top:13px}
+  .card .ch{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .grid{display:grid;gap:13px} .row{display:grid;grid-template-columns:1fr 1fr;gap:12px} .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .cols{display:grid;grid-template-columns:1.35fr 1fr;gap:13px;align-items:start}
+  .scards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:13px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px} .stat .sn{font-size:27px;font-weight:750;letter-spacing:-.02em;line-height:1} .stat .sk{font-size:12.5px;color:var(--mut);margin-top:6px}
+  label.f{display:block} label.f>.t{font-size:12.5px;color:var(--mut);margin-bottom:6px;display:block}
+  input,select,textarea{width:100%;font:inherit;font-size:14.5px;color:var(--ink);background:var(--bg2);border:1px solid var(--line2);border-radius:9px;padding:10px 12px;transition:.12s}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(109,139,255,.12)}
+  input::placeholder{color:var(--dim)} textarea{resize:vertical;min-height:66px}
+  .btn{font:inherit;font-weight:600;font-size:14px;background:var(--accent);color:#0a0c12;border:0;border-radius:9px;padding:10px 18px;cursor:pointer;transition:.12s;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{background:var(--accent2)} .btn:disabled{opacity:.5;cursor:default}
+  .btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+  .btn.gh{background:transparent;color:var(--ink);border:1px solid var(--line2)} .btn.gh:hover{background:var(--panel2);border-color:var(--line2);color:var(--ink)}
+  .btn.dg{background:transparent;color:var(--mut);border:1px solid var(--line2)} .btn.dg:hover{color:var(--bd);border-color:rgba(235,116,136,.4)}
+  .btn.sm{padding:7px 12px;font-size:13px;border-radius:8px}
+  pre{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:12px;overflow:auto;font:12px/1.5 var(--mono);color:var(--mut);white-space:pre-wrap;word-break:break-all}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#0a0c12;font-weight:600;font-size:13.5px;padding:12px 20px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:90;max-width:90vw;text-align:center} .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .empty{text-align:center;padding:32px 20px;color:var(--mut)} .empty h3{color:var(--ink);font-size:15px;font-weight:650;margin-bottom:4px} .empty p{font-size:13.5px;margin-bottom:16px}
+  .note{font-size:12.5px;color:var(--mut);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:11px 14px;line-height:1.55} .note b{color:var(--ink);font-weight:600}
+  .note.warn{border-color:rgba(224,176,98,.32)} .note.warn b{color:var(--wn)}
+  .note.bad{border-color:rgba(235,116,136,.32)} .note.bad b{color:var(--bd)}
+  .kv{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px} .kv:first-child{border-top:0} .kv .k{color:var(--mut);min-width:180px} .kv .v{margin-left:auto;text-align:right;font-family:var(--mono);font-size:12.5px;color:var(--ink);word-break:break-all}
+  .tbl{width:100%;border-collapse:collapse} .tbl th{text-align:left;font:600 11px/1 inherit;color:var(--dim);padding:0 11px 10px;border-bottom:1px solid var(--line);font-weight:600} .tbl td{padding:12px 11px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle} .tbl tr:last-child td{border-bottom:0}
+  .st{font-size:12.5px;font-weight:600} .st.confirmed{color:var(--ok)} .st.pending{color:var(--wn)} .st.canceled{color:var(--dim)} .st.expired{color:var(--dim)}
+  .test-tag{font:600 10px/1 var(--mono);letter-spacing:.06em;color:var(--dim);border:1px solid var(--line2);border-radius:5px;padding:2px 5px;margin-left:6px}
+  /* launch checklist — quiet rows */
+  .lc-row{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid var(--line)} .lc-row:first-child{border-top:0}
+  .lc-num{color:var(--dim);font-size:12.5px;width:15px;flex:none;font-variant-numeric:tabular-nums}
+  .lc-name{flex:1;font-weight:550;font-size:14px} .lc-status{min-width:96px;text-align:right;font-size:13px;font-weight:600} .lc-row .btn{min-width:60px;justify-content:center}
+  /* calendar */
+  .cal{user-select:none} .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px} .calhead .mo{font-size:15.5px;font-weight:650}
+  .calnav{display:flex;gap:6px} .calnav button{width:32px;height:32px;border-radius:8px;background:var(--bg2);border:1px solid var(--line2);color:var(--ink);cursor:pointer;font-size:16px;display:grid;place-items:center} .calnav button:hover{border-color:var(--accent);color:var(--accent)}
+  .dow{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:5px} .dow span{text-align:center;font:600 10.5px/1 inherit;color:var(--dim);padding:4px 0}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .day{aspect-ratio:1/1;border-radius:9px;background:var(--bg2);border:1px solid var(--line);display:flex;flex-direction:column;padding:5px 6px;font-size:12.5px;min-height:42px}
+  .day.pad{background:transparent;border:0} .day.past{opacity:.3}
+  .day .dn{font-weight:600;color:var(--mut)}
+  .day.blk{background:var(--panel2);border-color:var(--line2)} .day.blk .dn{color:var(--ink)}
+  .day .src{margin-top:auto;font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--dim);line-height:1.2}
+  .day.blk.direct .src{color:var(--accent2)}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;font-size:12.5px;color:var(--mut)} .legend span{display:inline-flex;align-items:center;gap:7px} .legend i{width:11px;height:11px;border-radius:3px;display:inline-block;background:var(--panel2);border:1px solid var(--line2)} .legend i.d{background:transparent;border-color:var(--accent2)}
+  .copybox{display:flex;gap:8px;align-items:center} .copybox input{font:12px/1.4 var(--mono);color:var(--mut)}
+  .checkline{display:flex;gap:9px;align-items:center;padding:5px 0;font-size:13.5px;color:var(--mut)} .checkline i{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--line2);flex:none}
+  .steps{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap}
+  .step{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);padding:6px 12px;border:1px solid var(--line);border-radius:8px}
+  .step.on{color:var(--ink);border-color:var(--accent)} .step.done{color:var(--ok)}
+  .step b{width:18px;height:18px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:11px;font-weight:700} .step.on b{background:var(--accent);color:#0a0c12}
+  .login{max-width:360px;margin:9vh auto 0}
+  /* setup / onboarding two-panel flow */
+  body.setup #side{display:none} body.setup main{padding:0}
+  .setup-wrap{display:flex;min-height:calc(100vh - 58px)}
+  .setup-side{width:288px;flex:none;border-right:1px solid var(--line);background:var(--bg);padding:26px 22px;position:sticky;top:58px;height:calc(100vh - 58px);overflow:auto}
+  .setup-side .sname{font:700 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-bottom:16px;display:flex;align-items:center;gap:9px}
+  .setup-side .sname .mk{width:22px;height:22px;border-radius:6px;background:var(--accent);display:grid;place-items:center;color:#0a0c12;font-weight:900;font-size:12px}
+  .setup-side .stitle{font-size:19px;font-weight:750;letter-spacing:-.01em;margin-bottom:6px}
+  .setup-side .sdesc{font-size:12.5px;color:var(--mut);line-height:1.55;margin-bottom:22px}
+  .setup-steps{display:flex;flex-direction:column;gap:2px}
+  .st-row{display:flex;align-items:center;gap:12px;padding:10px 11px;border-radius:9px;cursor:pointer;color:var(--mut);font-size:14px;transition:.12s;text-align:left;border:0;background:transparent;width:100%;font-family:inherit}
+  .st-row:hover{background:var(--panel);color:var(--ink)} .st-row.cur{background:var(--panel2);color:var(--ink)} .st-row:disabled{opacity:.45;cursor:not-allowed}
+  .st-row .n{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 12px/1 var(--mono);border:1px solid var(--line2);color:var(--dim)}
+  .st-row.cur .n{background:var(--accent);border-color:var(--accent);color:#0a0c12} .st-row.done .n{border-color:var(--accent);color:var(--accent)}
+  .st-row .lbl{flex:1} .st-row .badge{font-size:11px;color:var(--dim)} .st-row.done .badge{color:var(--accent)}
+  .setup-main{flex:1;min-width:0;padding:36px 40px;display:flex;justify-content:center;overflow:auto}
+  .setup-card{width:100%;max-width:620px} .setup-card .sc-head{margin-bottom:20px} .setup-card .sc-head h1{font-size:22px;margin-bottom:3px} .setup-card .sc-head p{color:var(--mut);font-size:13.5px}
+  .setup-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px} .setup-nav .l,.setup-nav .r{display:flex;gap:8px;align-items:center}
+  .req{color:var(--accent)}
+  .finrow{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px} .finrow:first-child{border-top:0} .finrow .fl{flex:1} .finrow .fs{font-size:13px;font-weight:600}
+  @media(max-width:820px){.setup-wrap{flex-direction:column} .setup-side{width:100%;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line);padding:16px} .setup-steps{flex-direction:row;flex-wrap:wrap;gap:5px} .st-row{width:auto} .st-row .badge{display:none} .setup-main{padding:20px 14px}}
+  @media(max-width:940px){.cols{grid-template-columns:1fr} .row3{grid-template-columns:1fr}}
+  @media(max-width:820px){#app{flex-direction:column} #side{width:100%;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px;padding:8px} #side .nav{margin-bottom:0} .navsep{display:none} main{padding:20px 14px 80px} .row{grid-template-columns:1fr}}
+</style></head>
+<body>
+<div id="top">
+  <div class="brand" onclick="go('dashboard')"><span class="mk">A</span> Apartments</div>
+  <div id="picker"></div>
+</div>
+<div id="app"><nav id="side"></nav><main id="main"><div class="wrap" id="wrap"></div></main></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ============================== state + helpers ============================== */
+let S={apartments:[],settings:{},emailConfigured:false,authed:true}, AUTH={passwordSet:false,authed:true}, view='dashboard', SEL='', calMonth=null, WZ=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2400);}
+async function api(p,m,b){const r=await fetch(p,{method:m||'GET',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});let j;try{j=await r.json();}catch(e){j={ok:false,error:'Network error'};}
+  if(r.status===401&&j.authRequired){AUTH={passwordSet:true,authed:false};renderLogin();throw new Error('auth');}return j;}
+function copy(t,m){navigator.clipboard.writeText(t).then(()=>toast(m||'Copied')).catch(()=>toast('Copy failed'));}
+async function withBtn(el,t,fn){const o=el?el.innerHTML:'';if(el){el.disabled=true;el.innerHTML=t||'Working…';}try{return await fn();}finally{if(el){el.disabled=false;el.innerHTML=o;}}}
+const money=(n,c)=>(c||'EUR')+' '+(Number(n)||0).toFixed(2);
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function today(){return ymd(new Date());}
+function addDays(s,n){const [y,m,d]=s.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d,12));t.setUTCDate(t.getUTCDate()+n);return t.getUTCFullYear()+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(t.getUTCDate()).padStart(2,'0');}
+function nights(a,b){return Math.round((new Date(b+'T12:00Z')-new Date(a+'T12:00Z'))/864e5);}
+function niceShort(s){if(!s)return'—';try{return new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});}catch(e){return s;}}
+function apt(){return S.apartments.find(a=>a.id===SEL)||S.apartments[0]||null;}
+function effBase(){return (S.settings.publicUrl||'').replace(/\/+$/,'')||location.origin;}
+function isLocalOnly(){return !(S.settings.publicUrl);}
+function bookUrl(){return apt()?effBase()+'/book/'+apt().slug:'';}
+function icalOut(){return apt()?effBase()+'/ical/'+apt().slug+'.ics':'';}
+function pendingExpired(b){return b.status==='pending'&&b.expiresAt&&Date.parse(b.expiresAt)<=Date.now();}
+function holds(b){return b.status==='confirmed'||(b.status==='pending'&&!pendingExpired(b));}
+function dispStatus(b){return pendingExpired(b)?'expired':b.status;}
+function emailNote(b){if(!b.notify)return'—';if(b.notify.host==='failed'||b.notify.guest==='failed')return'<span class="bd">failed</span>';if(b.notify.guest==='sent')return'<span class="dim">sent</span>';if(b.notify.test)return'<span class="dim">test</span>';return'<span class="dim">—</span>';}
+
+/* icons: sidebar + a couple of buttons only */
+const I={dash:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>',
+cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>',
+book:'<svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',
+sync:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0114-5l2 2M20 12a8 8 0 01-14 5l-2-2"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>',
+globe:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg>',
+mail:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13a7.5 7.5 0 000-2l2-1.5-2-3.5-2.4 1a7 7 0 00-1.7-1l-.4-2.5h-4l-.4 2.5a7 7 0 00-1.7 1l-2.4-1-2 3.5L4.6 11a7.5 7.5 0 000 2l-2 1.5 2 3.5 2.4-1a7 7 0 001.7 1l.4 2.5h4l.4-2.5a7 7 0 001.7-1l2.4 1 2-3.5z"/></svg>',
+copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>',
+lock:'<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>'};
+
+/* ============================== boot + auth ============================== */
+async function boot(){
+  let st;try{st=await(await fetch('/api/auth/status')).json();}catch(e){st={passwordSet:false,authed:true};}
+  AUTH={passwordSet:!!st.passwordSet,authed:!!st.authed};
+  if(AUTH.passwordSet&&!AUTH.authed){renderLogin();return;}
+  await load();
+}
+function renderLogin(){
+  $('#picker').innerHTML='';$('#side').innerHTML='';
+  $('#wrap').innerHTML=`<div class="login">
+    <div style="text-align:center;margin-bottom:18px">
+      <div style="width:44px;height:44px;border-radius:12px;background:var(--accent);display:grid;place-items:center;margin:0 auto 12px;color:#0a0c12;font-weight:900;font-size:19px">A</div>
+      <h1 style="font-size:20px">Host sign in</h1><p class="sub" style="margin-bottom:0">This dashboard is password protected.</p>
+    </div>
+    <div class="card"><form onsubmit="return doLogin(event)">
+      <label class="f"><span class="t">Admin password</span><input name="password" type="password" autofocus required></label>
+      <div id="loginerr"></div>
+      <button class="btn" style="width:100%;justify-content:center;margin-top:12px">Sign in</button>
+    </form></div>
+    <p class="dim" style="text-align:center;font-size:12px;margin-top:12px">Guests never see this — only the host dashboard is protected.</p>
+  </div>`;
+}
+async function doLogin(e){e.preventDefault();const f=e.target;let r;try{r=await(await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:f.password.value})})).json();}catch(err){r={ok:false,error:'Network error'};}
+  if(r.ok){AUTH.authed=true;await load();toast('Signed in');}else{$('#loginerr').innerHTML=`<div class="note bad" style="margin-top:10px">${esc(r.error||'Sign in failed')}</div>`;}return false;}
+async function doLogout(){await fetch('/api/auth/logout',{method:'POST'});AUTH.authed=false;renderLogin();}
+
+async function load(){
+  const r=await api('/api/state');
+  if(r&&r.ok){S.apartments=r.apartments||[];S.settings=r.settings||{};S.emailConfigured=r.emailConfigured;S.authed=r.authed;}
+  if(!SEL||!apt())SEL=(S.apartments[0]||{}).id||'';
+  render();
+}
+function go(v){view=v;WZ=null;render();}
+function render(){
+  renderPicker();
+  if(WZ){document.body.classList.add('setup');$('#side').innerHTML='';renderWizard();return;}
+  document.body.classList.remove('setup');
+  if(!S.apartments.length){$('#side').innerHTML='';startWizard();return;}
+  renderSide();
+  const fn={dashboard:vDash,calendar:vCal,bookings:vBookings,connections:vConn,website:vWebsite,apartment:vApartment,email:vEmail,settings:vSettings}[view]||vDash;
+  fn();
+}
+function renderPicker(){
+  const p=$('#picker');let h='';
+  if(S.apartments.length>1)h+=`<select onchange="SEL=this.value;render()">${S.apartments.map(a=>`<option value="${a.id}" ${a.id===SEL?'selected':''}>${esc(a.name||'Untitled')}</option>`).join('')}</select>`;
+  if(S.apartments.length)h+=`<button class="btn sm gh" onclick="newApt()">Add apartment</button>`;
+  if(AUTH.passwordSet)h+=`<button class="btn sm gh" onclick="doLogout()">Log out</button>`;
+  p.innerHTML=h;
+}
+function renderSide(){
+  if(WZ||!S.apartments.length){$('#side').innerHTML='';return;}
+  const item=(v,ic,label)=>`<div class="nav ${view===v?'on':''}" onclick="go('${v}')">${ic}<span>${label}</span></div>`;
+  $('#side').innerHTML=
+    item('dashboard',I.dash,'Dashboard')+item('calendar',I.cal,'Calendar')+item('bookings',I.book,'Bookings')+
+    item('connections',I.sync,'Connections')+item('website',I.globe,'Website')+
+    '<div class="navsep"></div>'+
+    item('apartment',I.home,'Apartment')+item('email',I.mail,'Email')+item('settings',I.gear,'Settings');
+}
+
+/* ============================== launch checklist ============================== */
+// status: 'ready' | 'warn' | 'bad'  → text colour only. Ordered as the recommended setup flow.
+function launchItems(a){
+  const air=(a.ical||[]).find(l=>l.platform==='airbnb'), bkg=(a.ical||[]).find(l=>l.platform==='booking');
+  const es=S.settings.emailStatus, pub=!!S.settings.publicUrl, hasBooking=(a.bookings||[]).length>0;
+  const cal=l=>l?(l.status==='ok'?['ready','Connected']:l.status==='error'?['bad','Sync error']:['warn','Not synced']):['warn','Not connected'];
+  const em=es==='working'?['ready','Working']:es==='failed'?['bad','Test failed']:es==='not_configured'?['warn','Not configured']:['warn','Not tested'];
+  return [
+    {label:'Airbnb calendar',...pack(cal(air)),go:'connections'},
+    {label:'Booking.com calendar',...pack(cal(bkg)),go:'connections'},
+    {label:'Email tested',...pack(em),go:'email'},
+    {label:'Public app URL',...pack(pub?['ready','Ready']:['warn','Missing']),go:'website'},
+    {label:'Admin password',...pack(AUTH.passwordSet?['ready','Ready']:['warn','Needs setup']),go:'settings'},
+    {label:'Test booking',...pack(hasBooking?['ready','Done']:['warn','Not done']),run:true},
+    {label:'Booking link & widget',...pack(pub?['ready','Ready']:['warn','Local only']),go:'website'},
+  ];
+}
+function pack(a){return {status:a[0],word:a[1]};}
+
+/* ============================== dashboard ============================== */
+function vDash(){
+  const a=apt();
+  const up=(a.bookings||[]).filter(b=>holds(b)&&b.checkOut>=today()).sort((x,y)=>x.checkIn<y.checkIn?-1:1);
+  const pending=(a.bookings||[]).filter(b=>b.status==='pending'&&!pendingExpired(b));
+  const nextIn=up[0]?nights(today(),up[0].checkIn):null;
+  const hostFail=(a.bookings||[]).some(b=>b.notify&&b.notify.host==='failed'&&b.checkOut>=today());
+  const items=launchItems(a);const notReady=items.filter(i=>i.status!=='ready').length;const tc=testCount(a);
+  $('#wrap').innerHTML=`
+  <h1>${esc(a.name||'Apartment')}</h1><p class="sub">${esc(a.address||'Your booking dashboard')}</p>
+  <div class="scards">
+    <div class="stat"><div class="sn">${up.length}</div><div class="sk">Upcoming stays</div></div>
+    <div class="stat"><div class="sn">${pending.length}</div><div class="sk">Awaiting approval</div></div>
+    <div class="stat"><div class="sn">${(a.ical||[]).filter(l=>l.status==='ok').length}</div><div class="sk">Calendars synced</div></div>
+    <div class="stat"><div class="sn">${nextIn==null?'—':(nextIn<=0?'Now':nextIn+'d')}</div><div class="sk">Next check-in</div></div>
+  </div>
+  ${hostFail?`<div class="note bad" style="margin-bottom:13px">A recent booking's <b>host notification email failed to send</b>. The booking is saved — check Email setup.</div>`:''}
+  <div class="cols">
+    <div>
+      <div class="card">
+        <div class="ch"><h2>Launch checklist</h2><div style="display:flex;gap:10px;align-items:center"><span class="${notReady?'wn':'ok'}" style="font-size:13px;font-weight:600">${notReady?notReady+' to finish':'Ready to launch'}</span><button class="btn sm gh" onclick="openSetup()">Open setup</button></div></div>
+        <p class="dim" style="font-size:12.5px;margin-bottom:6px">Recommended order — finish these before adding the widget to a website.</p>
+        ${items.map((i,ix)=>`<div class="lc-row"><span class="lc-num">${ix+1}</span><span class="lc-name">${i.label}</span><span class="lc-status ${i.status==='ready'?'ok':i.status==='bad'?'bd':'wn'}">${i.word}</span><button class="btn sm gh" onclick="${i.run?'makeTestBooking(this)':`go('${i.go}')`}">${i.run?'Run':'Open'}</button></div>`).join('')}
+      </div>
+      <div class="card">
+        <div class="ch"><h2>Test your setup</h2>${tc?`<span class="dim" style="font-size:12.5px">${tc} test booking${tc===1?'':'s'}</span>`:''}</div>
+        <p class="mut" style="font-size:13px;margin-bottom:12px">Before sending the link to a client, test the full guest booking flow.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          <a href="${bookUrl()}" target="_blank" class="btn sm">Open guest page</a>
+          <button class="btn sm gh" onclick="makeTestBooking(this)">Create test booking</button>
+          ${tc?`<button class="btn sm dg" onclick="clearTest()">Delete test bookings</button>`:''}
+        </div>
+        ${['Guest page opens','Available dates can be selected','Blocked dates cannot be booked','Booking appears in the dashboard','Email result is shown'].map(t=>`<div class="checkline"><i></i>${t}</div>`).join('')}
+      </div>
+      <div class="card">
+        <div class="ch"><h2>Upcoming bookings</h2><button class="btn sm gh" onclick="go('bookings')">All bookings</button></div>
+        ${up.length?`<table class="tbl"><thead><tr><th>Guest</th><th>Dates</th><th>Nights</th><th>Total</th><th>Status</th></tr></thead><tbody>
+          ${up.slice(0,6).map(b=>`<tr><td>${esc(b.guestName)}${b.source==='test'?'<span class="test-tag">TEST</span>':''}</td><td>${niceShort(b.checkIn)} → ${niceShort(b.checkOut)}</td><td>${b.nights}</td><td>${money(b.total,a.currency)}</td><td><span class="st ${dispStatus(b)}">${dispStatus(b)}</span></td></tr>`).join('')}
+          </tbody></table>`:emptyBookings()}
+      </div>
+    </div>
+    <div>
+      <div class="card"><h2 style="margin-bottom:12px">Connection status</h2>${connRows(a)}
+        <button class="btn sm gh" style="margin-top:12px;width:100%;justify-content:center" onclick="go('connections')">Manage calendars</button></div>
+      <div class="card">
+        <h2 style="margin-bottom:5px">Direct booking link</h2>
+        <p class="mut" style="font-size:12.5px;margin-bottom:10px">${isLocalOnly()?'<span class="wn">Local only</span> — set a public URL under Website to share it.':'Public — put it on your website. No commission.'}</p>
+        <div class="copybox"><input readonly value="${esc(bookUrl())}"><button class="btn sm" onclick="copy(bookUrl(),'Link copied')">Copy</button></div>
+        <button class="btn sm gh" style="margin-top:10px;width:100%;justify-content:center" onclick="go('website')">Website &amp; widget</button>
+      </div>
+    </div>
+  </div>`;
+}
+function testCount(a){return (a.bookings||[]).filter(b=>b.source==='test').length;}
+function emptyBookings(){return `<div class="empty"><h3>No bookings yet</h3><p>Open the guest booking page to test the flow.</p><div style="display:flex;gap:8px;justify-content:center"><a href="${bookUrl()}" target="_blank" class="btn sm">Open guest page</a><button class="btn sm gh" onclick="makeTestBooking(this)">Create test booking</button></div></div>`;}
+function connRows(a){
+  const row=(label,plat)=>{
+    const l=(a.ical||[]).find(x=>x.platform===plat);
+    let s=l?(l.status==='ok'?`<span class="mut">Synced · ${l.count} block${l.count===1?'':'s'}</span>`:l.status==='error'?'<span class="bd">Sync error</span>':'<span class="mut">Not synced</span>'):'<span class="dim">Not connected</span>';
+    return `<div class="kv"><span class="k">${label}</span><span class="v" style="font-family:inherit">${s}</span></div>`;
+  };
+  return row('Airbnb','airbnb')+row('Booking.com','booking');
+}
+async function makeTestBooking(btn){await withBtn(btn,'Booking…',async()=>{const r=await api('/api/apartments/'+apt().id+'/test-booking','POST');if(r.ok){await load();toast('Test booking created for '+niceShort(r.booking.checkIn));}else toast(r.error||'Could not create test booking');});}
+async function clearTest(){const r=await api('/api/apartments/'+apt().id+'/test-bookings','DELETE');if(r.ok){await load();toast('Test bookings deleted');}}
+
+/* ============================== calendar ============================== */
+function blockedMap(a){
+  const map={};
+  const paint=(s,e,src,label)=>{for(let d=s;d<e;d=addDays(d,1))map[d]={src,label};};
+  (a.bookings||[]).forEach(b=>{if(holds(b)&&b.checkIn&&b.checkOut)paint(b.checkIn,b.checkOut,'direct','Direct');});
+  (a.ical||[]).forEach(l=>(l.events||[]).forEach(ev=>{if(ev.start&&ev.end)paint(ev.start,ev.end,l.platform,l.platform==='airbnb'?'Airbnb':l.platform==='booking'?'Booking':'iCal');}));
+  (a.manualBlocks||[]).forEach(m=>{if(m.start&&m.end)paint(m.start,m.end,'manual','Manual');});
+  return map;
+}
+function vCal(){
+  const a=apt();
+  if(!calMonth){const t=new Date();calMonth={y:t.getFullYear(),m:t.getMonth()};}
+  $('#wrap').innerHTML=`<h1>Calendar</h1><p class="sub">Every blocked night from all your sources, in one view.</p>
+    <div class="card cal">${calHTML(a)}
+      <div class="legend"><span><i></i> Blocked</span><span><i class="d"></i> Your direct booking</span></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-bottom:4px">Block dates manually</h2>
+      <p class="mut" style="font-size:12.5px;margin-bottom:12px">Close dates for maintenance, an owner stay, or an offline booking.</p>
+      <form onsubmit="return addBlock(event)"><div class="row3">
+        <label class="f"><span class="t">From (first night)</span><input type="date" name="start" min="${today()}" required></label>
+        <label class="f"><span class="t">To (checkout day)</span><input type="date" name="end" min="${addDays(today(),1)}" required></label>
+        <label class="f"><span class="t">Note (optional)</span><input name="note" placeholder="Owner stay"></label>
+      </div><div style="text-align:right;margin-top:12px"><button class="btn sm">Block dates</button></div></form>
+      ${(a.manualBlocks||[]).length?`<table class="tbl" style="margin-top:14px"><tbody>${a.manualBlocks.map(m=>`<tr><td>${niceShort(m.start)} → ${niceShort(m.end)}</td><td class="mut">${esc(m.note||'')}</td><td style="text-align:right"><button class="btn sm dg" onclick="delBlock('${m.id}')">Remove</button></td></tr>`).join('')}</tbody></table>`:''}
+    </div>`;
+}
+function calHTML(a){
+  const map=blockedMap(a);
+  const first=new Date(Date.UTC(calMonth.y,calMonth.m,1));
+  const monthName=first.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+  let startDow=(first.getUTCDay()+6)%7;
+  const dim=new Date(Date.UTC(calMonth.y,calMonth.m+1,0)).getUTCDate();
+  let cells='';
+  for(let i=0;i<startDow;i++)cells+='<div class="day pad"></div>';
+  for(let d=1;d<=dim;d++){
+    const ds=calMonth.y+'-'+String(calMonth.m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const bl=map[ds];const past=ds<today();
+    const cls=['day'];if(past)cls.push('past');if(bl){cls.push('blk');if(bl.src==='direct')cls.push('direct');}
+    cells+=`<div class="${cls.join(' ')}" title="${bl?esc(bl.label):''}"><span class="dn">${d}</span>${bl?`<span class="src">${esc(bl.label)}</span>`:''}</div>`;
+  }
+  return `<div class="calhead"><div class="mo">${monthName}</div><div class="calnav"><button onclick="calMove(-1)">‹</button><button onclick="calMove(1)">›</button></div></div>
+    <div class="dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+    <div class="days">${cells}</div>`;
+}
+function calMove(n){calMonth.m+=n;if(calMonth.m<0){calMonth.m=11;calMonth.y--;}if(calMonth.m>11){calMonth.m=0;calMonth.y++;}vCal();}
+async function addBlock(e){e.preventDefault();const f=e.target;const start=f.start.value,end=f.end.value;
+  if(!start||!end){toast('Choose both dates');return false;}
+  if(end<=start){toast('Checkout must be after the start date');return false;}
+  const r=await api('/api/apartments/'+apt().id+'/block','POST',{start,end,note:f.note.value});if(r.ok){await load();toast('Dates blocked');}else toast(r.error||'Could not block');return false;}
+async function delBlock(id){const r=await api('/api/apartments/'+apt().id+'/block/'+id,'DELETE');if(r.ok){await load();toast('Block removed');}}
+
+/* ============================== bookings ============================== */
+function vBookings(){
+  const a=apt();
+  const bs=(a.bookings||[]).slice().sort((x,y)=>x.checkIn<y.checkIn?1:-1);
+  const upcoming=bs.filter(b=>b.checkOut>=today());const past=bs.filter(b=>b.checkOut<today());
+  const tableFor=list=>`<table class="tbl"><thead><tr><th>Guest</th><th>Dates</th><th>Nights</th><th>Guests</th><th>Total</th><th>Status</th><th>Email</th><th></th></tr></thead><tbody>
+    ${list.map(b=>`<tr>
+      <td>${esc(b.guestName)}${b.source==='test'?'<span class="test-tag">TEST</span>':''}<div class="dim" style="font-size:11.5px">${esc(b.guestEmail||'')}</div></td>
+      <td>${niceShort(b.checkIn)} → ${niceShort(b.checkOut)}</td><td>${b.nights}</td><td>${b.guests||1}</td>
+      <td>${money(b.total,a.currency)}</td>
+      <td><span class="st ${dispStatus(b)}">${dispStatus(b)}</span></td>
+      <td style="font-size:12px">${emailNote(b)}</td>
+      <td style="text-align:right;white-space:nowrap">
+        ${b.status==='pending'?`<button class="btn sm" onclick="setStatus('${b.id}','confirmed')">Approve</button> `:''}
+        ${b.source==='test'?`<button class="btn sm dg" onclick="delBooking('${b.id}')">Delete</button>`:(b.status!=='canceled'?`<button class="btn sm gh" onclick="setStatus('${b.id}','canceled')">Cancel</button>`:`<button class="btn sm gh" onclick="setStatus('${b.id}','confirmed')">Restore</button>`)}
+      </td></tr>`).join('')}
+  </tbody></table>`;
+  $('#wrap').innerHTML=`<h1>Bookings</h1><p class="sub">Direct reservations made through your booking link.</p>
+    <div class="card"><div class="ch"><h2>Upcoming${upcoming.length?' ('+upcoming.length+')':''}</h2><button class="btn sm gh" onclick="manualBooking()">Add booking</button></div>
+      ${upcoming.length?tableFor(upcoming):emptyBookings()}</div>
+    ${past.length?`<div class="card"><h2 style="margin-bottom:12px">Past (${past.length})</h2>${tableFor(past)}</div>`:''}`;
+}
+async function setStatus(id,st){const r=await api('/api/apartments/'+apt().id+'/bookings/'+id,'PUT',{status:st});if(r.ok){await load();toast('Booking '+st);}else toast(r.error||'Could not update');}
+async function delBooking(id){const r=await api('/api/apartments/'+apt().id+'/bookings/'+id,'DELETE');if(r.ok){await load();toast('Booking deleted');}}
+function manualBooking(){
+  $('#wrap').innerHTML=`<h1>Add a booking</h1><p class="sub">Record an offline booking so those dates close everywhere.</p>
+  <div class="card"><form onsubmit="return submitManual(event)"><div class="grid">
+    <div class="row"><label class="f"><span class="t">Guest name</span><input name="guestName" required></label><label class="f"><span class="t">Guest email</span><input name="guestEmail" type="email" required></label></div>
+    <div class="row"><label class="f"><span class="t">Phone</span><input name="guestPhone"></label><label class="f"><span class="t">Guests</span><input name="guests" type="number" min="1" value="2"></label></div>
+    <div class="row"><label class="f"><span class="t">Check-in</span><input name="checkIn" type="date" min="${today()}" required></label><label class="f"><span class="t">Check-out</span><input name="checkOut" type="date" min="${addDays(today(),1)}" required></label></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn gh" onclick="go('bookings')">Cancel</button><button class="btn">Save booking</button></div>
+  </div></form></div>`;
+}
+async function submitManual(e){e.preventDefault();const f=e.target;const d={};['guestName','guestEmail','guestPhone','checkIn','checkOut'].forEach(k=>d[k]=f[k].value);d.guests=Number(f.guests.value)||1;const r=await api('/api/apartments/'+apt().id+'/bookings','POST',d);if(r.ok){await load();go('bookings');toast('Booking saved');}else toast(r.error||'Could not save');return false;}
+
+/* ============================== connections ============================== */
+function vConn(){
+  const a=apt();
+  $('#wrap').innerHTML=`<h1>Calendar connections</h1><p class="sub">iCal sync between Airbnb, Booking.com and your direct bookings — not the private APIs.</p>
+    <div class="cols">
+      <div>
+        ${connCard(a,'airbnb','Airbnb','Airbnb → Calendar → Availability → Connect calendars → Export. Paste the .ics link.')}
+        ${connCard(a,'booking','Booking.com','Booking.com extranet → Calendar → Sync calendars → Export. Paste the .ics link.')}
+        ${connCard(a,'other','Other calendar','Any Google Calendar / Vrbo / channel-manager iCal export link works.')}
+      </div>
+      <div>
+        <div class="card">
+          <h2 style="margin-bottom:5px">Your export link</h2>
+          <p class="mut" style="font-size:12.5px;margin-bottom:11px">Paste this into Airbnb &amp; Booking.com so a direct booking blocks the dates there too.</p>
+          <div class="copybox"><input readonly value="${esc(icalOut())}"><button class="btn sm" onclick="copy(icalOut(),'Copied')">Copy</button></div>
+          ${isLocalOnly()?`<div class="note warn" style="margin-top:10px">This is a <b>local</b> link. Set a public URL under Website so the other platforms can reach it.</div>`:''}
+        </div>
+        <div class="card">
+          <h2 style="margin-bottom:12px">Sync settings</h2>
+          <form onsubmit="return saveSync(event)"><div class="grid">
+            <label class="f"><span class="t">Auto-sync every (hours)</span><input type="number" name="syncEveryHours" min="1" max="24" value="${S.settings.syncEveryHours||3}"></label>
+            <label class="f"><span class="t">Refresh before a guest checks dates, if older than (minutes)</span><input type="number" name="staleRefreshMinutes" min="1" max="120" value="${S.settings.staleRefreshMinutes||15}"></label>
+            <div style="text-align:right"><button class="btn sm">Save</button></div>
+          </div></form>
+          <p class="dim" style="font-size:12px;margin-top:10px">A failed refresh keeps the last known dates — it never wipes your calendar.</p>
+        </div>
+      </div>
+    </div>`;
+}
+function connCard(a,plat,name,help){
+  const l=(a.ical||[]).find(x=>x.platform===plat);
+  let body;
+  if(l){
+    const when=l.lastSync?new Date(l.lastSync).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}):'never';
+    const status=l.status==='ok'?`<span class="ok">Connected</span>`:l.status==='error'?`<span class="bd">Sync error</span>`:`<span class="wn">Not synced</span>`;
+    body=`<div class="kv" style="padding-top:0"><span class="k">Status</span><span class="v" style="font-family:inherit">${status}</span></div>
+      <div class="kv"><span class="k">Blocked dates imported</span><span class="v" style="font-family:inherit">${l.count||0}</span></div>
+      <div class="kv"><span class="k">Last synced</span><span class="v" style="font-family:inherit">${when}</span></div>
+      ${l.status==='error'?`<div class="note bad" style="margin:10px 0">${esc(l.error||'Could not read this calendar.')}</div>`:''}
+      <pre style="margin:10px 0">${esc(l.url)}</pre>
+      <div style="display:flex;gap:8px"><button class="btn sm" id="sync-${l.id}" onclick="syncLink('${l.id}',this)">Sync now</button><button class="btn sm dg" onclick="rmLink('${l.id}')">Remove</button></div>`;
+  }else{
+    body=`<p class="mut" style="font-size:12.5px;margin-bottom:10px">${help}</p>
+      <form onsubmit="return addLink(event,'${plat}')"><div style="display:flex;gap:8px"><input name="url" placeholder="https://…/calendar.ics" style="flex:1"><button class="btn sm" id="add-${plat}">Connect</button></div></form>`;
+  }
+  return `<div class="card"><h2 style="margin-bottom:12px">${name}</h2>${body}</div>`;
+}
+async function addLink(e,plat){e.preventDefault();const url=e.target.url.value;await withBtn($('#add-'+plat),'Checking…',async()=>{const r=await api('/api/apartments/'+apt().id+'/ical','POST',{platform:plat,url});if(r.ok){await load();toast(r.link.status==='ok'?'Connected — '+r.link.count+' dates imported':'Added, but the link had an issue');}else toast(r.error||'Could not add');});return false;}
+async function syncLink(id,btn){await withBtn(btn,'Syncing…',async()=>{const r=await api('/api/apartments/'+apt().id+'/ical/'+id+'/sync','POST');await load();toast(r.ok?'Synced — '+(r.link.count||0)+' dates':(r.error||'Sync failed'));});}
+async function saveSync(e){e.preventDefault();const f=e.target;const r=await api('/api/settings','POST',{syncEveryHours:Number(f.syncEveryHours.value),staleRefreshMinutes:Number(f.staleRefreshMinutes.value)});if(r.ok){S.settings=r.settings;toast('Sync settings saved');}return false;}
+async function rmLink(id){if(!confirm('Remove this calendar connection? Its imported dates will be cleared.'))return;const r=await api('/api/apartments/'+apt().id+'/ical/'+id,'DELETE');if(r.ok){await load();toast('Removed');}}
+
+/* ============================== website ============================== */
+function vWebsite(){
+  const a=apt();
+  const embed=`<iframe src="${bookUrl()}?embed=1" style="width:100%;max-width:480px;height:760px;border:0;border-radius:16px" title="Book ${esc(a.name||'apartment')}"></iframe>`;
+  const script=`<script src="${effBase()}/widget.js" data-apartment="${esc(a.slug)}"><\/script>`;
+  $('#wrap').innerHTML=`<h1>Website &amp; booking widget</h1><p class="sub">Add direct booking to your website. No commission.</p>
+    <div class="card">
+      <h2 style="margin-bottom:5px">Public app URL</h2>
+      <p class="mut" style="font-size:12.5px;margin-bottom:11px">Enter the real hosted URL where this app runs, so the links below work on a public website.</p>
+      <form onsubmit="return savePublic(event)"><div style="display:flex;gap:8px">
+        <input name="publicUrl" placeholder="https://booking.yourdomain.com" value="${esc(S.settings.publicUrl||'')}" style="flex:1">
+        <button class="btn">Save</button>
+        ${S.settings.publicUrl?`<button type="button" class="btn gh" onclick="clearPublic()">Clear</button>`:''}
+      </div></form>
+      <div class="note ${isLocalOnly()?'warn':''}" style="margin-top:11px">The Public App URL must be the real hosted URL where this Node app is running. <b>Adding a URL here does not deploy the app</b> — see DEPLOYMENT_GUIDE.md.</div>
+      <div style="margin-top:6px">
+        <div class="kv"><span class="k">Local URL</span><span class="v">${esc(location.origin)}</span></div>
+        <div class="kv"><span class="k">Public URL</span><span class="v">${S.settings.publicUrl?esc(S.settings.publicUrl):'not set'}</span></div>
+        <div class="kv"><span class="k">Links currently use</span><span class="v">${esc(effBase())}</span></div>
+        <div class="kv"><span class="k">Status</span><span class="v" style="font-family:inherit">${isLocalOnly()?'<span class="wn">Local only</span>':'<span class="ok">Public ready</span>'}</span></div>
+      </div>
+    </div>
+    <div class="card"><h2 style="margin-bottom:10px">Direct booking link</h2>
+      <div class="copybox"><input readonly value="${esc(bookUrl())}"><button class="btn sm" onclick="copy(bookUrl(),'Link copied')">Copy link</button></div>
+      <a href="${bookUrl()}" target="_blank" class="btn sm gh" style="margin-top:10px">Preview guest page</a>
+    </div>
+    <div class="card"><h2 style="margin-bottom:5px">Website embed code (iframe)</h2><p class="mut" style="font-size:12.5px;margin-bottom:10px">Paste where the booking calendar should appear.</p>
+      <pre>${esc(embed)}</pre><button class="btn sm" onclick='copy(${JSON.stringify(embed)},"Embed code copied")'>Copy iframe code</button></div>
+    <div class="card"><h2 style="margin-bottom:5px">Script widget code</h2><p class="mut" style="font-size:12.5px;margin-bottom:10px">One line — drops the widget wherever the tag sits.</p>
+      <pre>${esc(script)}</pre><button class="btn sm" onclick='copy(${JSON.stringify(script)},"Widget code copied")'>Copy script code</button></div>
+    <div class="card"><h2 style="margin-bottom:8px">What to do next</h2>
+      <div class="checkline"><i></i>Host the app so it has a public URL (DEPLOYMENT_GUIDE.md)</div>
+      <div class="checkline"><i></i>Save that URL above</div>
+      <div class="checkline"><i></i>Copy the iframe or script code into the client's website</div>
+      <div class="checkline"><i></i>Open the guest page and make a test booking</div>
+    </div>`;
+}
+async function savePublic(e){e.preventDefault();const f=e.target;const r=await api('/api/settings','POST',{publicUrl:f.publicUrl.value});if(r.ok){S.settings=r.settings;toast('Public URL saved');render();}return false;}
+async function clearPublic(){const r=await api('/api/settings','POST',{publicUrl:''});if(r.ok){S.settings=r.settings;toast('Cleared');render();}}
+
+/* ============================== apartment ============================== */
+function vApartment(){$('#wrap').innerHTML=`<h1>Apartment settings</h1><p class="sub">Details, pricing and rules. Changes apply to your booking page instantly.</p>${aptForm(apt(),false)}`;}
+function aptForm(a,isNew){
+  a=a||{};
+  const grp=(t,inner)=>`<div style="margin-bottom:20px"><div class="mut" style="font-size:12px;font-weight:600;margin-bottom:10px">${t}</div>${inner}</div>`;
+  return `<div class="card"><form onsubmit="return saveApt(event,${isNew?'null':`'${a.id}'`})">
+    ${grp('Host',`<div class="row"><label class="f"><span class="t">Host name</span><input name="hostName" value="${esc(a.hostName||'')}" placeholder="Your name"></label>
+      <label class="f"><span class="t">Host email — booking alerts go here</span><input name="hostEmail" type="email" required value="${esc(a.hostEmail||'')}" placeholder="you@email.com"></label></div>`)}
+    ${grp('Apartment',`<div class="row"><label class="f"><span class="t">Apartment name</span><input name="name" required value="${esc(a.name||'')}" placeholder="Seaside Studio"></label>
+      <label class="f"><span class="t">Address</span><input name="address" value="${esc(a.address||'')}" placeholder="Street, City"></label></div>
+      <div class="row" style="margin-top:12px"><label class="f"><span class="t">Check-in time</span><input name="checkIn" value="${esc(a.checkIn||'15:00')}" placeholder="15:00"></label>
+      <label class="f"><span class="t">Check-out time</span><input name="checkOut" value="${esc(a.checkOut||'10:00')}" placeholder="10:00"></label></div>`)}
+    ${grp('Pricing',`<div class="row3"><label class="f"><span class="t">Base price / night</span><input name="basePrice" required type="number" min="1" step="1" value="${a.basePrice||''}" placeholder="80"></label>
+      <label class="f"><span class="t">Cleaning fee</span><input name="cleaningFee" type="number" min="0" step="1" value="${a.cleaningFee||''}" placeholder="0"></label>
+      <label class="f"><span class="t">Currency</span><select name="currency">${['EUR','USD','GBP','HRK','CHF'].map(c=>`<option ${((a.currency||'EUR')===c)?'selected':''}>${c}</option>`).join('')}</select></label></div>`)}
+    ${grp('Booking rules',`<div class="row3"><label class="f"><span class="t">Min nights</span><input name="minStay" type="number" min="1" step="1" value="${a.minStay||1}"></label>
+      <label class="f"><span class="t">Max guests</span><input name="maxGuests" type="number" min="1" step="1" value="${a.maxGuests||4}"></label>
+      <label class="f"><span class="t">Booking mode</span><select name="bookingMode"><option value="request" ${((a.bookingMode||'request')==='request')?'selected':''}>Request to book</option><option value="instant" ${(a.bookingMode==='instant')?'selected':''}>Instant book</option></select></label></div>
+      <p class="dim" style="font-size:12px;margin-top:8px">Request to book: you approve each request. Instant book: dates are confirmed immediately.</p>`)}
+    ${grp('Policy',`<label class="f"><span class="t">Cancellation / house policy — shown to guests</span><textarea name="policy" placeholder="Free cancellation up to 7 days before check-in. No parties.">${esc(a.policy||'')}</textarea></label>`)}
+    <div style="display:flex;gap:10px;justify-content:space-between;align-items:center">
+      ${isNew?'<span></span>':`<button type="button" class="btn dg" onclick="delApt('${a.id}')">Delete apartment</button>`}
+      <button class="btn" type="submit">${isNew?'Create apartment':'Save changes'}</button>
+    </div>
+  </form></div>`;
+}
+async function saveApt(e,id){e.preventDefault();const f=e.target,d={};
+  ['hostName','hostEmail','name','address','currency','checkIn','checkOut','policy','bookingMode'].forEach(k=>d[k]=f[k]?f[k].value:'');
+  ['basePrice','cleaningFee','minStay','maxGuests'].forEach(k=>d[k]=f[k]?Number(f[k].value)||0:0);
+  if(!d.name.trim()){toast('Apartment name is required');return false;}
+  if(!d.hostEmail.trim()){toast('Host email is required');return false;}
+  if(!(d.basePrice>0)){toast('Base price is required');return false;}
+  const r=id?await api('/api/apartments/'+id,'PUT',d):await api('/api/apartments','POST',d);
+  if(r.ok){SEL=r.apt.id;await load();toast(id?'Saved':'Apartment created');}else toast(r.error||'Could not save');return false;}
+async function delApt(id){if(!confirm('Delete this apartment and all its bookings? This cannot be undone.'))return;const r=await api('/api/apartments/'+id,'DELETE');if(r.ok){SEL='';view='dashboard';await load();toast('Apartment deleted');}}
+function newApt(){startWizard({newOne:true});}
+
+/* ============================== email ============================== */
+function emailStateInfo(){
+  const s=S.settings.emailStatus;
+  if(s==='not_configured')return {word:'Not configured',cls:'dim'};
+  if(s==='untested')return {word:'Key saved — not tested',cls:'wn'};
+  if(s==='failed')return {word:'Test failed',cls:'bd'};
+  if(s==='working')return {word:'Working',cls:'ok'};
+  return {word:'Unknown',cls:'dim'};
+}
+function vEmail(){
+  const info=emailStateInfo();
+  const tested=S.settings.emailTestedAt?new Date(S.settings.emailTestedAt).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'never';
+  $('#wrap').innerHTML=`<h1>Email confirmations</h1><p class="sub">Guests and you get a confirmation the moment a booking is made.</p>
+    <div class="card">
+      <div class="ch"><h2>Status</h2><span class="${info.cls}" style="font-size:13px;font-weight:600">${info.word}</span></div>
+      <p class="mut" style="font-size:13px;margin-bottom:12px">Sends real email through Resend. <b class="mut">Email only works after a valid Resend API key and verified sender are added — a saved key does not mean email works. Only a successful test does.</b></p>
+      <div style="margin-bottom:14px">
+        <div class="kv" style="padding-top:0"><span class="k">Last test</span><span class="v" style="font-family:inherit">${tested}</span></div>
+        <div class="kv"><span class="k">Result</span><span class="v" style="font-family:inherit"><span class="${info.cls}">${info.word}</span></span></div>
+        ${S.settings.emailLastError?`<div class="kv"><span class="k">Last error</span><span class="v" style="font-family:inherit"><span class="bd">${esc(S.settings.emailLastError)}</span></span></div>`:''}
+      </div>
+      <form onsubmit="return saveEmail(event)"><div class="grid">
+        <label class="f"><span class="t">Resend API key${S.settings.hasKey?' — a key is set, leave blank to keep it':''}</span><input name="resendKey" placeholder="re_xxxxxxxx" autocomplete="off"></label>
+        <label class="f"><span class="t">From address (a domain verified in Resend)</span><input name="emailFrom" value="${esc(S.settings.emailFrom||'')}" placeholder="Seaside Studio &lt;bookings@yourdomain.com&gt;"></label>
+        <label class="f"><span class="t">Host notification email</span><input name="hostNotifyEmail" type="email" value="${esc(S.settings.hostNotifyEmail||'')}" placeholder="you@email.com"></label>
+        <div style="text-align:right"><button class="btn">Save</button></div>
+      </div></form>
+    </div>
+    <div class="card"><h2 style="margin-bottom:8px">Send a test email</h2><p class="mut" style="font-size:12.5px;margin-bottom:12px">Makes a real send attempt and shows the exact result.</p>
+      <form onsubmit="return testEmail(event)"><div style="display:flex;gap:8px"><input name="to" type="email" placeholder="you@email.com" style="flex:1" required><button class="btn" id="testbtn">Send test</button></div></form>
+      <div id="testout"></div>
+    </div>`;
+}
+async function saveEmail(e){e.preventDefault();const f=e.target;const d={emailFrom:f.emailFrom.value,hostNotifyEmail:f.hostNotifyEmail.value};if(f.resendKey.value.trim())d.resendKey=f.resendKey.value.trim();const r=await api('/api/settings','POST',d);if(r.ok){S.emailConfigured=r.emailConfigured;S.settings=r.settings;toast('Email settings saved');render();}else toast('Could not save');return false;}
+async function testEmail(e){e.preventDefault();const to=e.target.to.value;const out=$('#testout');await withBtn($('#testbtn'),'Sending…',async()=>{const r=await api('/api/email/test','POST',{to});await load();out.innerHTML=r.ok?`<div class="note" style="margin-top:12px;border-color:rgba(95,199,154,.3)"><b class="ok">Sent</b> — test email delivered to ${esc(to)}. Check the inbox (and spam).</div>`:`<div class="note bad" style="margin-top:12px"><b>Failed:</b> ${esc(r.error||'Could not send.')}</div>`;});return false;}
+
+/* ============================== settings ============================== */
+function vSettings(){
+  const exp=S.settings.pendingExpiryHours;
+  const opts=[['6','6 hours'],['12','12 hours'],['24','24 hours'],['48','48 hours'],['0','Never expire']];
+  $('#wrap').innerHTML=`<h1>Settings</h1><p class="sub">Security and booking rules.</p>
+    <div class="card">
+      <div class="ch"><h2>Admin password</h2><span class="${AUTH.passwordSet?'ok':'wn'}" style="font-size:13px;font-weight:600">${AUTH.passwordSet?'Protected':'Not set'}</span></div>
+      <p class="mut" style="font-size:13px;margin-bottom:12px">Protects this dashboard. Guests never need it. ${AUTH.passwordSet?'':'<b class="wn">Set this before public hosting.</b>'}</p>
+      <form onsubmit="return savePassword(event)"><div class="grid" style="max-width:420px">
+        <label class="f"><span class="t">${AUTH.passwordSet?'New password':'Set a password'}</span><input name="password" type="password" minlength="4" placeholder="At least 4 characters" required></label>
+        <div style="display:flex;gap:10px"><button class="btn">${AUTH.passwordSet?'Change password':'Enable protection'}</button>
+        ${AUTH.passwordSet?`<button type="button" class="btn gh" onclick="disableAuth()">Turn off</button>`:''}</div>
+      </div></form>
+    </div>
+    <div class="card">
+      <h2 style="margin-bottom:5px">Booking rules</h2>
+      <p class="mut" style="font-size:13px;margin-bottom:12px">A request-to-book holds the dates only until it expires, then they free up automatically.</p>
+      <form onsubmit="return saveRules(event)"><div style="display:flex;gap:10px;align-items:end;max-width:420px">
+        <label class="f" style="flex:1"><span class="t">Hold pending requests for</span><select name="pendingExpiryHours">${opts.map(o=>`<option value="${o[0]}" ${String(exp)===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>
+        <button class="btn">Save</button>
+      </div></form>
+    </div>`;
+}
+async function savePassword(e){e.preventDefault();const f=e.target;const r=await api('/api/auth/set-password','POST',{password:f.password.value});if(r.ok){AUTH.passwordSet=true;AUTH.authed=true;toast('Password protection enabled');render();}else toast(r.error||'Could not save');return false;}
+async function disableAuth(){if(!confirm('Turn off password protection? Anyone who reaches the app will see the dashboard.'))return;const r=await api('/api/auth/disable','POST');if(r.ok){AUTH.passwordSet=false;toast('Protection turned off');render();}}
+async function saveRules(e){e.preventDefault();const f=e.target;const r=await api('/api/settings','POST',{pendingExpiryHours:Number(f.pendingExpiryHours.value)});if(r.ok){S.settings=r.settings;toast('Saved');}return false;}
+
+/* ============================== setup / onboarding flow (two-panel) ============================== */
+const WSTEPS=['Apartment details','Pricing & rules','Calendars','Email','Website','Finish'];
+const WZDEFAULT={currency:'EUR',cleaningFee:0,minStay:1,maxGuests:3,bookingMode:'request',checkIn:'14:00',checkOut:'10:00'};
+function draftFromApt(a){return {hostName:a.hostName||'',hostEmail:a.hostEmail||'',name:a.name||'',address:a.address||'',checkIn:a.checkIn||'15:00',checkOut:a.checkOut||'10:00',currency:a.currency||'EUR',basePrice:a.basePrice||'',cleaningFee:a.cleaningFee||0,minStay:a.minStay||1,maxGuests:a.maxGuests||2,bookingMode:a.bookingMode||'request',policy:a.policy||''};}
+function startWizard(opts){opts=opts||{};
+  const src = opts.editId ? S.apartments.find(x=>x.id===opts.editId) : null; // editId prefills an existing apartment; otherwise a fresh new one
+  WZ={ step:1, id: src?src.id:null, draft: src ? draftFromApt(src) : Object.assign({},WZDEFAULT) };
+  view='__wiz'; render();
+}
+function openSetup(){ startWizard({editId: apt() ? apt().id : null}); } // re-run guided setup for the current apartment (prefilled)
+function wizReachable(n){ return n<=2 || !!WZ.id; }         // calendars/email/website/finish need the apartment to exist first
+function wizStepState(n){
+  const d=WZ.draft, a=WZ.id?apt():null;
+  if(n===1) return (d.name&&d.hostName&&d.hostEmail)?'done':'todo';
+  if(n===2) return WZ.id?'done':'todo';
+  if(n===3) return (a&&(a.ical||[]).some(l=>l.status==='ok'))?'done':'todo';
+  if(n===4) return S.settings.emailStatus==='working'?'done':'todo';
+  if(n===5) return S.settings.publicUrl?'done':'todo';
+  return 'todo';
+}
+function wv(id){const e=document.getElementById(id);return e?e.value:'';}
+function readStep(){const d=WZ.draft;
+  if(WZ.step===1){d.hostName=wv('w_hostName');d.hostEmail=wv('w_hostEmail');d.name=wv('w_name');d.address=wv('w_address');d.checkIn=wv('w_checkIn');d.checkOut=wv('w_checkOut');}
+  else if(WZ.step===2){d.currency=wv('w_currency');d.basePrice=Number(wv('w_basePrice'))||0;d.cleaningFee=Number(wv('w_cleaningFee'))||0;d.minStay=Number(wv('w_minStay'))||1;d.maxGuests=Number(wv('w_maxGuests'))||1;d.bookingMode=wv('w_bookingMode');d.policy=wv('w_policy');}
+}
+async function persistDraft(){
+  const d=WZ.draft;
+  const payload={hostName:d.hostName||'',hostEmail:d.hostEmail||'',name:d.name||'',address:d.address||'',checkIn:d.checkIn||'14:00',checkOut:d.checkOut||'10:00',currency:d.currency||'EUR',basePrice:Number(d.basePrice)||0,cleaningFee:Number(d.cleaningFee)||0,minStay:Number(d.minStay)||1,maxGuests:Number(d.maxGuests)||1,bookingMode:d.bookingMode||'request',policy:d.policy||''};
+  const r = WZ.id ? await api('/api/apartments/'+WZ.id,'PUT',payload) : await api('/api/apartments','POST',payload);
+  if(!r.ok){toast(r.error||'Could not save');return false;}
+  WZ.id=r.apt.id; SEL=r.apt.id;
+  const i=S.apartments.findIndex(x=>x.id===r.apt.id); if(i>=0)S.apartments[i]=r.apt; else S.apartments.push(r.apt);
+  return true;
+}
+async function wizContinue(){
+  readStep(); const d=WZ.draft;
+  if(WZ.step===1){
+    if(!String(d.name||'').trim()) return toast('Apartment name is required');
+    if(!String(d.hostName||'').trim()) return toast('Host name is required');
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(d.hostEmail||'').trim())) return toast('A valid host email is required');
+    if(WZ.id){ if(!await persistDraft()) return; }   // editing an existing apartment → save immediately
+    WZ.step=2; renderWizard(); return;
+  }
+  if(WZ.step===2){
+    if(!(Number(d.basePrice)>0)) return toast('Base price must be greater than 0');
+    if(Number(d.minStay)<1) return toast('Minimum nights must be at least 1');
+    if(Number(d.maxGuests)<1) return toast('Maximum guests must be at least 1');
+    const wasNew=!WZ.id;
+    if(!await persistDraft()) return;
+    WZ.step=3; renderWizard(); toast(wasNew?'Apartment created':'Saved'); return;
+  }
+  WZ.step=Math.min(6,WZ.step+1); renderWizard();
+}
+function wizBack(){ readStep(); WZ.step=Math.max(1,WZ.step-1); renderWizard(); }
+function wizSkip(){ WZ.step=Math.min(6,WZ.step+1); renderWizard(); }
+function gotoStep(n){ if(!wizReachable(n))return; readStep(); WZ.step=n; renderWizard(); }
+async function wizSaveExit(){ readStep(); const d=WZ.draft;
+  if(!WZ.id){                                   // apartment not created yet → it only exists once pricing is done
+    if(!(String(d.name||'').trim() && String(d.hostName||'').trim() && String(d.hostEmail||'').trim())) return toast('Enter host name, host email and apartment name first');
+    if(!(Number(d.basePrice)>0)) return toast('Finish pricing to create this apartment');
+    if(!await persistDraft()) return;           // both steps complete → create it, then exit
+    return wizFinish();
+  }
+  if(WZ.step<=2){ if(!await persistDraft()) return; }  // existing apartment → save the current details
+  wizFinish();
+}
+function wizFinish(){WZ=null;view='dashboard';render();}
+function scHead(t,s){return `<div class="sc-head"><h1>${t}</h1><p>${s}</p></div>`;}
+function wizNav(o){o=o||{};
+  const left = o.back ? `<button class="btn gh" onclick="wizBack()">Back</button>` : '<span></span>';
+  const right=[];
+  if(o.skip) right.push(`<button class="btn gh" onclick="wizSkip()">Skip for now</button>`);
+  right.push(`<button class="btn gh" onclick="wizSaveExit()">Save &amp; exit</button>`);
+  right.push(`<button class="btn" onclick="wizContinue()">${o.next||'Continue'}</button>`);
+  return `<div class="setup-nav"><div class="l">${left}</div><div class="r">${right.join('')}</div></div>`;
+}
+function wizCalCard(a,plat,name,help){
+  const l=(a.ical||[]).find(x=>x.platform===plat);
+  if(l && l.status==='ok') return `<div class="card"><div class="ch"><h2>${name}</h2><span class="ok" style="font-size:13px;font-weight:600">Connected · ${l.count} date${l.count===1?'':'s'}</span></div><div style="display:flex;gap:8px"><button class="btn sm gh" onclick="syncLink('${l.id}',this)">Sync now</button><button class="btn sm dg" onclick="rmLink('${l.id}')">Remove</button></div></div>`;
+  const err=l&&l.status==='error'?`<div class="note bad" style="margin-bottom:10px">${esc(l.error||'Could not read this calendar.')}</div>`:'';
+  return `<div class="card"><h2 style="margin-bottom:5px">${name}</h2><p class="mut" style="font-size:12.5px;margin-bottom:10px">${help}</p>${err}<form onsubmit="return addLink(event,'${plat}')"><div style="display:flex;gap:8px"><input name="url" placeholder="https://…/calendar.ics" style="flex:1"><button class="btn sm" id="add-${plat}">Connect ${name}</button></div></form></div>`;
+}
+function renderWizard(){
+  const a = WZ.id ? apt() : null;
+  const body = [wizStep1,wizStep2,wizStep3,wizStep4,wizStep5,wizStep6][WZ.step-1](a);
+  const steps = WSTEPS.map((l,i)=>{const n=i+1;const stt=wizStepState(n);const cur=WZ.step===n;const reach=wizReachable(n);
+    const badge = cur?'Current':(stt==='done'?'Done':(n===6?'':'Missing'));
+    return `<button class="st-row ${cur?'cur':''} ${stt==='done'?'done':''}" ${reach?'':'disabled'} onclick="gotoStep(${n})"><span class="n">${n}</span><span class="lbl">${l}</span><span class="badge">${badge}</span></button>`;}).join('');
+  $('#wrap').innerHTML=`<div class="setup-wrap">
+    <aside class="setup-side">
+      <div class="sname"><span class="mk">A</span> Apartments</div>
+      <div class="stitle">Apartment setup</div>
+      <div class="sdesc">Set up the apartment, calendar sync, email, and the website booking link.</div>
+      <div class="setup-steps">${steps}</div>
+    </aside>
+    <main class="setup-main"><div class="setup-card">${body}</div></main>
+  </div>`;
+}
+function wizStep1(){const d=WZ.draft;
+  return `${scHead('Apartment details','Who the host is and what the apartment is called.')}
+  <div class="card"><div class="grid">
+    <div class="row">
+      <label class="f"><span class="t">Host name <span class="req">*</span></span><input id="w_hostName" value="${esc(d.hostName||'')}" placeholder="Ivan Cvitić"></label>
+      <label class="f"><span class="t">Host email <span class="req">*</span></span><input id="w_hostEmail" type="email" value="${esc(d.hostEmail||'')}" placeholder="booking.apartmanicvit@gmail.com"></label>
+    </div>
+    <label class="f"><span class="t">Apartment name <span class="req">*</span></span><input id="w_name" value="${esc(d.name||'')}" placeholder="Apartmani Cvit"></label>
+    <label class="f"><span class="t">Address <span class="dim" style="font-weight:400">· recommended</span></span><input id="w_address" value="${esc(d.address||'')}" placeholder="Ulica Jure Kaštelana 18"></label>
+    <div class="row">
+      <label class="f"><span class="t">Check-in time</span><input id="w_checkIn" value="${esc(d.checkIn||'14:00')}" placeholder="14:00"></label>
+      <label class="f"><span class="t">Check-out time</span><input id="w_checkOut" value="${esc(d.checkOut||'10:00')}" placeholder="10:00"></label>
+    </div>
+  </div></div>
+  ${wizNav({back:false,next:'Continue'})}`;
+}
+function wizStep2(){const d=WZ.draft;
+  return `${scHead('Pricing & rules','Set the nightly price and booking rules.')}
+  <div class="card"><div class="grid">
+    <div class="row3">
+      <label class="f"><span class="t">Currency <span class="req">*</span></span><select id="w_currency">${['EUR','USD','GBP','HRK','CHF'].map(c=>`<option ${((d.currency||'EUR')===c)?'selected':''}>${c}</option>`).join('')}</select></label>
+      <label class="f"><span class="t">Base price / night <span class="req">*</span></span><input id="w_basePrice" type="number" min="1" step="1" value="${d.basePrice||''}" placeholder="100"></label>
+      <label class="f"><span class="t">Cleaning fee</span><input id="w_cleaningFee" type="number" min="0" step="1" value="${d.cleaningFee||''}" placeholder="0"></label>
+    </div>
+    <div class="row3">
+      <label class="f"><span class="t">Minimum nights <span class="req">*</span></span><input id="w_minStay" type="number" min="1" step="1" value="${d.minStay||1}"></label>
+      <label class="f"><span class="t">Maximum guests <span class="req">*</span></span><input id="w_maxGuests" type="number" min="1" step="1" value="${d.maxGuests||3}"></label>
+      <label class="f"><span class="t">Booking mode <span class="req">*</span></span><select id="w_bookingMode"><option value="request" ${((d.bookingMode||'request')==='request')?'selected':''}>Request to book</option><option value="instant" ${(d.bookingMode==='instant')?'selected':''}>Instant booking</option></select></label>
+    </div>
+    <p class="dim" style="font-size:12px">Request to book: the guest sends a request and you approve it. Instant booking: dates are confirmed immediately.</p>
+    <label class="f"><span class="t">Cancellation / house policy</span><textarea id="w_policy" placeholder="Free cancelation - 2 days before">${esc(d.policy||'')}</textarea></label>
+  </div></div>
+  ${wizNav({back:true,next:'Continue'})}`;
+}
+function wizStep3(a){
+  return `${scHead('Connect calendars','Import Airbnb & Booking.com dates. Optional — you can connect these later.')}
+  ${wizCalCard(a,'airbnb','Airbnb','Paste the Airbnb iCal export link.')}
+  ${wizCalCard(a,'booking','Booking.com','Paste the Booking.com iCal export link.')}
+  <div class="card"><h2 style="margin-bottom:5px">Our export calendar</h2><p class="mut" style="font-size:12.5px;margin-bottom:10px">Paste this link back into Airbnb and Booking.com so direct bookings block those calendars.</p><div class="copybox"><input readonly value="${esc(icalOut())}"><button class="btn sm" onclick="copy(icalOut(),'Copied')">Copy</button></div></div>
+  ${wizNav({back:true,skip:true,next:'Continue'})}`;
+}
+function wizStep4(a){const info=emailStateInfo();const tested=S.settings.emailTestedAt?new Date(S.settings.emailTestedAt).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'never';
+  return `${scHead('Email confirmations','Send booking confirmations to guests and yourself. Optional.')}
+  <div class="card">
+    <div class="ch"><h2>Status</h2><span class="${info.cls}" style="font-size:13px;font-weight:600">${info.word}</span></div>
+    <p class="mut" style="font-size:12.5px;margin-bottom:12px">Email only works after a valid Resend API key and verified sender domain are added. A saved key does not mean email works — only a successful test does.</p>
+    <div style="margin-bottom:12px">
+      <div class="kv" style="padding-top:0"><span class="k">Last test</span><span class="v" style="font-family:inherit">${tested}</span></div>
+      <div class="kv"><span class="k">Result</span><span class="v" style="font-family:inherit"><span class="${info.cls}">${info.word}</span></span></div>
+      ${S.settings.emailLastError?`<div class="kv"><span class="k">Last error</span><span class="v" style="font-family:inherit"><span class="bd">${esc(S.settings.emailLastError)}</span></span></div>`:''}
+    </div>
+    <form onsubmit="return wizSaveEmail(event)"><div class="grid">
+      <label class="f"><span class="t">Resend API key${S.settings.hasKey?' · a key is set, leave blank to keep it':''}</span><input name="resendKey" placeholder="re_xxxxxxxx" autocomplete="off"></label>
+      <label class="f"><span class="t">From email address</span><input name="emailFrom" value="${esc(S.settings.emailFrom||'')}" placeholder="Apartmani Cvit &lt;bookings@yourdomain.com&gt;"></label>
+      <label class="f"><span class="t">Host notification email</span><input name="hostNotifyEmail" type="email" value="${esc(S.settings.hostNotifyEmail||(a&&a.hostEmail)||'')}" placeholder="you@email.com"></label>
+      <div style="text-align:right"><button class="btn sm">Save email settings</button></div>
+    </div></form>
+    <form onsubmit="return testEmail(event)" style="margin-top:12px;border-top:1px solid var(--line);padding-top:14px"><div style="display:flex;gap:8px"><input name="to" type="email" placeholder="you@email.com" style="flex:1" required><button class="btn sm gh" id="testbtn">Send test email</button></div></form>
+    <div id="testout"></div>
+  </div>
+  ${wizNav({back:true,skip:true,next:'Continue'})}`;
+}
+function wizStep5(a){
+  const embed=`<iframe src="${bookUrl()}?embed=1" style="width:100%;max-width:480px;height:760px;border:0;border-radius:16px" title="Book ${esc(a?a.name:'apartment')}"></iframe>`;
+  const script=`<script src="${effBase()}/widget.js" data-apartment="${esc(a?a.slug:'')}"><\/script>`;
+  return `${scHead('Website & booking widget','Add the booking calendar to a client website.')}
+  <div class="card">
+    <h2 style="margin-bottom:5px">Public app URL</h2>
+    <form onsubmit="return wizSavePublic(event)"><div style="display:flex;gap:8px"><input name="publicUrl" placeholder="https://booking.yourdomain.com" value="${esc(S.settings.publicUrl||'')}" style="flex:1"><button class="btn">Save</button></div></form>
+    <div class="note ${isLocalOnly()?'warn':''}" style="margin-top:11px">The Public App URL must be the real hosted URL where this Node app is running. Adding a URL here does not deploy the app.</div>
+    <div style="margin-top:6px">
+      <div class="kv"><span class="k">Local URL</span><span class="v">${esc(location.origin)}</span></div>
+      <div class="kv"><span class="k">Public URL</span><span class="v">${S.settings.publicUrl?esc(S.settings.publicUrl):'not set'}</span></div>
+      <div class="kv"><span class="k">Links currently use</span><span class="v">${esc(effBase())}</span></div>
+      <div class="kv"><span class="k">Status</span><span class="v" style="font-family:inherit">${isLocalOnly()?'<span class="wn">Local only</span>':'<span class="ok">Public ready</span>'}</span></div>
+    </div>
+  </div>
+  <div class="card"><h2 style="margin-bottom:8px">Direct booking link</h2><div class="copybox"><input readonly value="${esc(bookUrl())}"><button class="btn sm" onclick="copy(bookUrl(),'Link copied')">Copy direct link</button></div></div>
+  <div class="card"><h2 style="margin-bottom:6px">Website embed code (iframe)</h2><pre>${esc(embed)}</pre><button class="btn sm" onclick='copy(${JSON.stringify(embed)},"Embed code copied")'>Copy iframe code</button></div>
+  <div class="card"><h2 style="margin-bottom:6px">Script widget code</h2><pre>${esc(script)}</pre><button class="btn sm" onclick='copy(${JSON.stringify(script)},"Widget code copied")'>Copy script code</button></div>
+  ${wizNav({back:true,skip:true,next:'Continue'})}`;
+}
+function wizStep6(a){
+  const air=(a.ical||[]).find(l=>l.platform==='airbnb'), bkg=(a.ical||[]).find(l=>l.platform==='booking');
+  const es=S.settings.emailStatus, pub=!!S.settings.publicUrl, hasB=(a.bookings||[]).length>0;
+  const rows=[
+    ['Apartment details saved', (a.name&&a.hostEmail)?'Saved':'Missing', !!(a.name&&a.hostEmail)],
+    ['Pricing saved', a.basePrice>0?'Saved':'Missing', a.basePrice>0],
+    ['Airbnb calendar', (air&&air.status==='ok')?'Connected':'Missing', !!(air&&air.status==='ok')],
+    ['Booking.com calendar', (bkg&&bkg.status==='ok')?'Connected':'Missing', !!(bkg&&bkg.status==='ok')],
+    ['Email', es==='working'?'Working':(es==='failed'?'Test failed':'Not tested'), es==='working'],
+    ['Public URL', pub?'Set':'Local only', pub],
+    ['Test booking', hasB?'Completed':'Not done', hasB],
+  ];
+  return `${scHead('Finish','Here is where setup stands. You can finish anytime — the rest is optional.')}
+  <div class="card">${rows.map(r=>`<div class="finrow"><span class="fl">${r[0]}</span><span class="fs ${r[2]?'ok':'wn'}">${r[1]}</span></div>`).join('')}</div>
+  <div class="setup-nav"><div class="l"><button class="btn gh" onclick="wizBack()">Back</button></div><div class="r">
+    <button class="btn gh" onclick="window.open(bookUrl(),'_blank')">Open guest page</button>
+    <button class="btn gh" onclick="makeTestBooking(this)">Create test booking</button>
+    <button class="btn" onclick="wizFinish()">Go to dashboard</button>
+  </div></div>`;
+}
+async function wizSaveEmail(e){e.preventDefault();const f=e.target;const d={hostNotifyEmail:f.hostNotifyEmail.value,emailFrom:f.emailFrom.value};if(f.resendKey.value.trim())d.resendKey=f.resendKey.value.trim();const r=await api('/api/settings','POST',d);if(r.ok){S.settings=r.settings;S.emailConfigured=r.emailConfigured;toast('Email settings saved');renderWizard();}return false;}
+async function wizSavePublic(e){e.preventDefault();const f=e.target;const r=await api('/api/settings','POST',{publicUrl:f.publicUrl.value});if(r.ok){S.settings=r.settings;toast('Public URL saved');renderWizard();}return false;}
+
+boot();
+</script>
+</body></html>

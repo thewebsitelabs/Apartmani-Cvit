@@ -1,0 +1,22 @@
+# Render Blueprint for the Apartments app  (https://render.com)
+# Deploy: push this folder to a Git repo, then in Render: New > Blueprint > pick the repo.
+# The app is plain Node (no dependencies). Render injects PORT automatically and the app reads it.
+services:
+  - type: web
+    name: apartments-booking
+    runtime: node
+    plan: starter          # IMPORTANT: a persistent disk requires a PAID plan (Starter ~$7/mo).
+                           # The Free plan has NO persistent disk and sleeps when idle — bookings would be lost on restart.
+    buildCommand: npm install     # no dependencies, but this is the standard Node build step
+    startCommand: node server.js
+    healthCheckPath: /api/auth/status   # public endpoint that returns 200
+    autoDeploy: true
+    envVars:
+      - key: APARTMENTS_DB
+        value: /var/data/db.json        # keep the database on the persistent disk below
+      - key: RESEND_API_KEY
+        sync: false                     # secret — set the actual value in the Render dashboard (or leave blank and set it in-app under Email)
+    disk:
+      name: apartments-data
+      mountPath: /var/data              # persistent disk — survives redeploys and restarts
+      sizeGB: 1
